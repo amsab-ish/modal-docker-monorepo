@@ -1,0 +1,80 @@
+name: modal-headless
+
+x-archive-mount: &archive-mount
+  type: bind
+  source: ${ARCHIVE_ROOT_HOST:-../modal-upload-dir}
+  target: /usr/local/ai/modal-upload-dir
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  frontend:
+    image: modal-headless-frontend:local
+    pull_policy: build
+    build:
+      context: ./frontend
+      args:
+        BUILD_CONFIGURATION: production,headless
+    ports: !override
+      - "${MODAL_HTTP_BIND:-0.0.0.0}:${MODAL_HTTP_PORT:-4210}:80"
+    restart: unless-stopped
+
+  backend:
+    image: modal-headless-backend:local
+    pull_policy: build
+    build: ./backend
+    ports: !reset []
+    extra_hosts: !reset []
+    volumes: !override
+      - *archive-mount
+      - ${MODAL_STATE_DIR:-/usr/local/ai/modal-state}/logs:/app/logs
+    environment:
+      AGENT_URL: http://agent:9090
+      ARCHIVE_ROOT: /usr/local/ai/modal-upload-dir
+    depends_on:
+      agent:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    restart: unless-stopped
+
+  agent:
+    build: ./agent
+    user: "${MODAL_UID:-1000}:${MODAL_GID:-1000}"
+    environment:
+      ARCHIVE_ROOT: /usr/local/ai/modal-upload-dir
+      EXPORT_ROOT: ${MODAL_STATE_DIR:-/usr/local/ai/modal-state}/exports
+    volumes:
+      - *archive-mount
+      - type: bind
+        source: ${MODAL_STATE_DIR:-/usr/local/ai/modal-state}/exports
+        target: ${MODAL_STATE_DIR:-/usr/local/ai/modal-state}/exports
+        bind:
+          create_host_path: false
+    read_only: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  tika:
+    ports: !reset []
+    restart: unless-stopped
+
+  db:
+    ports: !reset []
+    volumes: !override
+      - ${MODAL_STATE_DIR:-/usr/local/ai/modal-state}/postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  ollama:
+    image: ${MODAL_OLLAMA_IMAGE:-ollama/ollama:0.40.19}
+    ports: !reset []
+    volumes: !override
+      - ${MODAL_STATE_DIR:-/usr/local/ai/modal-state}/ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes: !reset {}

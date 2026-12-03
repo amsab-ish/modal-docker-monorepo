@@ -1,0 +1,140 @@
+@if (isOpen()) {
+  <div class="modal-overlay" (click)="onBackdropClick($event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Nieuw Archief Toevoegen</h2>
+        <button class="btn-close" (click)="close()" [disabled]="submitting()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="M6 6 18 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Naam van het archief</label>
+          <input
+            class="form-input"
+            type="text"
+            maxlength="255"
+            placeholder="Bijv. Project_Antwerpen_2026"
+            [value]="archiveName()"
+            (input)="archiveName.set($any($event.target).value)"
+            [disabled]="submitting()"
+          />
+        </div>
+
+        @if (headless) {
+          <div class="form-group">
+            <label for="archive-source" class="form-label">Bron</label>
+            <select id="archive-source" class="form-input" [value]="source()" [disabled]="submitting()"
+                    (change)="selectSource($any($event.target).value)">
+              <option value="server">Map op de server</option>
+              <option value="files">Bestanden uploaden</option>
+              <option value="folder">Map uploaden</option>
+            </select>
+          </div>
+        }
+
+        @if (source() === 'server') {
+          <div class="form-group">
+            <label for="archive-folder" class="form-label">
+              {{ headless ? 'Archiefmap op de server' : 'Locatie op schijf' }}
+            </label>
+            <div class="folder-row">
+              <input
+                id="archive-folder"
+                class="form-input"
+                type="text"
+                [readOnly]="!headless"
+                [disabled]="submitting()"
+                [placeholder]="headless ? 'Bijv. Project_Antwerpen_2026' : 'Selecteer een map...'"
+                [value]="folderPath()"
+                (input)="folderPath.set($any($event.target).value)"
+              />
+              @if (!headless) {
+                <button class="btn-secondary" (click)="selectFolder()" [disabled]="selectingFolder() || submitting()">
+                  {{ selectingFolder() ? 'Bezig...' : 'Select Folder' }}
+                </button>
+              }
+            </div>
+            @if (agentUnavailable()) {
+              <p class="agent-warning">
+                Start de Local Agent om bestanden van uw machine te selecteren.
+              </p>
+            }
+          </div>
+        } @else {
+          <div class="form-group">
+            <label for="archive-upload" class="form-label">
+              {{ source() === 'folder' ? 'Kies een map' : 'Kies bestanden' }}
+            </label>
+            @if (source() === 'folder') {
+              <input #folderUpload id="archive-upload" class="form-input" type="file" webkitdirectory multiple
+                     [disabled]="submitting()" (change)="selectFiles(folderUpload)" />
+            } @else {
+              <input #fileUpload id="archive-upload" class="form-input" type="file" multiple
+                     [disabled]="submitting()" (change)="selectFiles(fileUpload)" />
+            }
+            @if (files().length) {
+              <div class="ocr-desc">{{ files().length }} bestand(en) geselecteerd</div>
+            }
+          </div>
+        }
+
+        <div class="ocr-row">
+          <div class="ocr-text">
+            <div class="ocr-label">OCR Analyse</div>
+            <div class="ocr-desc">Herken tekst in gescande documenten</div>
+          </div>
+          <div class="pill-toggle">
+            <button
+              class="pill-option"
+              [class.active]="!ocrEnabled()"
+              [disabled]="submitting()"
+              (click)="onToggleOcr(false)"
+              type="button"
+            >Uit</button>
+            <button
+              class="pill-option"
+              [class.active]="ocrEnabled()"
+              [disabled]="submitting()"
+              (click)="onToggleOcr(true)"
+              type="button"
+            >Aan</button>
+          </div>
+        </div>
+
+        @if (submitting() && source() !== 'server') {
+          <div class="form-group" role="status">
+            @if (uploadProgress() === 100) {
+              <span>Upload voltooid. Het archief wordt ingelezen…</span>
+            } @else {
+              <label for="archive-upload-progress">Bestanden uploaden…</label>
+              <progress id="archive-upload-progress" max="100" [attr.value]="uploadProgress()"></progress>
+            }
+          </div>
+        }
+
+        @if (submitError()) {
+          <p class="submit-error" role="alert">{{ submitError() }}</p>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-ghost" (click)="close()" [disabled]="submitting()">Annuleren</button>
+        <button
+          class="btn-primary"
+          (click)="submit()"
+          [disabled]="!canSubmit()"
+        >
+          @if (submitting()) {
+            {{ source() !== 'server' && uploadProgress() !== 100 ? 'Bezig met uploaden…' : 'Bezig met ingesten…' }}
+          } @else {
+            {{ source() === 'server' ? 'Archief Ingesten' : 'Uploaden en ingesten' }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
