@@ -4,12 +4,12 @@ This deployment uses Docker Engine and Docker Compose v2.24.4 or later on Debian
 
 ## Prepare the VM
 
-Deploy `modal-amsab-custom` from the `tzere` fork at `/usr/local/ai/modal-headless`. Keep `origin` pointed at the original `AboutCodingBE` repository and `fork` pointed at `tzere`. For a fresh installation, run the following in a shell with access to both repositories and permission to create the checkout. [Amsab deployment branch](https://github.com/tzere/modal-docker-monorepo/tree/modal-amsab-custom)
+Deploy `modal-amsab-custom` from the `amsab-ish` fork at `/usr/local/ai/modal-headless`. Keep `origin` pointed at the original `AboutCodingBE` repository and `fork` pointed at `amsab-ish`. For a fresh installation, run the following in a shell with access to both repositories and permission to create the checkout. [Amsab deployment branch](https://github.com/amsab-ish/modal-docker-monorepo/tree/modal-amsab-custom)
 
 ```bash
 git clone https://github.com/AboutCodingBE/modal-docker-monorepo.git /usr/local/ai/modal-headless
 cd /usr/local/ai/modal-headless
-git remote add fork https://github.com/tzere/modal-docker-monorepo.git
+git remote add fork https://github.com/amsab-ish/modal-docker-monorepo.git
 git fetch fork
 git switch --track -c modal-amsab-custom fork/modal-amsab-custom
 ```
@@ -58,7 +58,13 @@ From a LAN browser, open `http://ai.amsab.be:4210`. LAN DNS must resolve `ai.ams
 
 ## Merge and deploy future updates
 
-Start with a clean working tree. Check that `origin` points to `AboutCodingBE/modal-docker-monorepo` and `fork` points to `tzere/modal-docker-monorepo`. Run these commands on the VM to bring the local branch up to date with the fork before merging upstream changes.
+Start with a clean working tree. If your VM checkout still points `fork` at the former personal fork, update that remote once from `/usr/local/ai/modal-headless`:
+
+```bash
+git remote set-url fork https://github.com/amsab-ish/modal-docker-monorepo.git
+```
+
+Check that `origin` points to `AboutCodingBE/modal-docker-monorepo` and `fork` points to `amsab-ish/modal-docker-monorepo`. Run these commands on the VM to bring the local branch up to date with the fork before merging upstream changes.
 
 ```bash
 cd /usr/local/ai/modal-headless
