@@ -54,6 +54,9 @@ services:
         target: ${MODAL_STATE_DIR:-/usr/local/ai/modal-state}/exports
         bind:
           create_host_path: false
+    # Waitress spools request bodies larger than 512 KiB to temporary files.
+    tmpfs:
+      - /tmp
     read_only: true
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/health', timeout=3)"]
